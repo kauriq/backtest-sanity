@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "backtest-sanity"
+version = "0.1.0"
+description = "Three honest checks for a trading backtest: costs and funding, out-of-sample results, lookahead."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Ninhle", email = "hi@ninhle.com" }]
+requires-python = ">=3.9"
+dependencies = ["pandas>=1.5", "numpy>=1.23"]
+keywords = ["backtesting", "algorithmic-trading", "quant", "lookahead-bias", "out-of-sample", "crypto", "pandas"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Developers",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+
+[project.urls]
+Homepage = "https://github.com/kauriq/backtest-sanity"
+"Kauriq" = "https://ninhle.com/en/kauriq/"
+
+[project.scripts]
+backtest-sanity = "backtest_sanity.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,113 @@
+# backtest-sanity
+
+Three honest checks for a trading backtest, in plain pandas:
+
+1. **Costs.** Net every trade for exchange fees, slippage and perpetual funding, and see how much of the edge they eat.
+2. **Out of sample.** Compare the trades before and after a hold-out date you chose *before* looking at results.
+3. **Lookahead.** Catch a signal that uses data it could not have had at the time.
+
+Most strategies that look good in a backtest fail on one of these three. The checks take a minute and need nothing
+but a CSV of trades (or your signal function).
+
+## Install
+
+```
+pip install git+https://github.com/kauriq/backtest-sanity
+```
+
+Python 3.9 or newer. Dependencies: pandas and numpy.
+
+## Quick start
+
+The repository ships a made-up example (`examples/trades.csv`, fake symbols) of a strategy that looks fine at first:
+
+```
+$ backtest-sanity costs examples/trades.csv --fee-bps 0
+Average gross return per trade: +0.170%   win rate 61.7%
+```
+
+Add a realistic 5 bps fee and 2 bps slippage per side, plus funding:
+
+```
+$ backtest-sanity costs examples/trades.csv --fee-bps 5 --slippage-bps 2 --funding examples/funding.csv
+Trades: 240
+Average gross return per trade: +0.170%   win rate 61.7%
+Fees and slippage per trade:     -0.140%
+Funding per trade:               -0.008%
+Average net return per trade:    +0.022%   win rate 50.8%
+Share of the gross edge eaten by costs: 87%
+Break-even fee per side: 6.08 bps (with your slippage and funding)
+```
+
+Then hold out everything from June:
+
+```
+$ backtest-sanity split examples/trades.csv --fee-bps 5 --slippage-bps 2 --funding examples/funding.csv --holdout-from 2025-06-01
+Hold-out from 2025-06-01 (net of costs)
+In sample      trades   201   mean +0.064%   win rate 53.7%   t 1.58
+Out of sample  trades    39   mean -0.196%   win rate 35.9%   t -2.27
+- The edge disappears out of sample: positive before the hold-out date, zero or negative after it.
+```
+
+Add `--json` to either command for machine-readable output.
+
+## Input
+
+A CSV (or DataFrame) with one row per closed trade:
+
+| column | meaning |
+|---|---|
+| `entry_time`, `exit_time` | timestamps, read as UTC |
+| `side` | `long` / `short` (also `buy` / `sell`, `1` / `-1`) |
+| `entry_price`, `exit_price` | average fill prices |
+| `symbol` | optional; used to match funding rates per symbol |
+
+Returns are per unit of notional, before leverage. Fees and slippage are basis points **per side**, charged on entry
+and on exit. Funding is optional: a CSV with `time`, `rate` (0.0001 = 0.01 % per funding event) and optionally
+`symbol`. Longs pay a positive rate, shorts receive it; events strictly after entry and up to exit are counted.
+
+## Lookahead check (Python)
+
+```python
+import pandas as pd
+from backtest_sanity import check_lookahead
+
+bars = pd.read_csv("bars.csv", index_col="time", parse_dates=True)
+
+def my_signal(d):
+    return (d["close"] > d["close"].rolling(20).mean()).astype(int)       # causal: passes
+
+def leaky_signal(d):
+    return (d["close"] - d["close"].mean()) / d["close"].std()            # whole-sample z-score: fails
+
+print(check_lookahead(my_signal, bars).summary())
+print(check_lookahead(leaky_signal, bars).summary())
+```
+
+The check computes the signal on the full history, then again on the history cut at evenly spaced bars. A causal
+signal gives the same value at a bar both times. A value that changes once later bars exist means the signal used the
+future: a centred rolling window, a negative `shift`, a normalisation over the whole sample, and so on.
+
+## What it does not do
+
+- It does not find strategies, give signals or say what to trade.
+- A clean result is necessary, not sufficient. Passing all three checks does not mean a strategy will make money.
+- The lookahead check only sees a leak when future data changes the signal's value at a checked bar. A leak that never
+  changes a value there (for example a threshold far from the data) is not detected.
+- The out-of-sample split is only honest if you picked the hold-out date before you looked at the results.
+
+## Development
+
+```
+pip install -e .[test]
+pytest
+```
+
+## About
+
+Built by [Ninhle](https://ninhle.com). The same checks are part of the research workflow in
+[Kauriq](https://ninhle.com/en/kauriq/), self-hosted software for backtesting, forward testing and paper trading
+your own crypto futures rules. This repository is independent and free to use under the MIT licence.
+
+Trading leveraged futures can lose all your money quickly. Backtests do not predict results. This is software, not
+financial advice.
