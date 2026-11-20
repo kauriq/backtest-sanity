@@ -15,7 +15,7 @@ but a CSV of trades (or your signal function).
 pip install git+https://github.com/kauriq/backtest-sanity
 ```
 
-Python 3.9 or newer. Dependencies: pandas and numpy.
+Python 3.10 or newer. Dependencies: pandas and numpy.
 
 ## Quick start
 

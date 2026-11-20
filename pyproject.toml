@@ -9,7 +9,7 @@ description = "Three honest checks for a trading backtest: costs and funding, ou
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Ninhle", email = "hi@ninhle.com" }]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = ["pandas>=1.5", "numpy>=1.23"]
 keywords = ["backtesting", "algorithmic-trading", "quant", "lookahead-bias", "out-of-sample", "crypto", "pandas"]
 classifiers = [
