@@ -30,7 +30,18 @@ class LookaheadReport:
             return f"No lookahead found at {self.checked} checked bars."
         label, cut, full = self.leaks[0]
         return (f"Lookahead at {len(self.leaks)} of {self.checked} checked bars. First at {label}: "
-                f"{cut!r} with data up to that bar, {full!r} with the full history.")
+                f"{_show(cut)} with data up to that bar, {_show(full)} with the full history.")
+
+
+def _show(value: Any) -> str:
+    """A value as a reader wants to see it: 4 significant digits, no numpy type names."""
+    if isinstance(value, tuple):
+        return "(" + ", ".join(_show(v) for v in value) + ")"
+    try:
+        f = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    return "NaN" if math.isnan(f) else f"{f:.4g}"
 
 
 def _last(x: Any) -> Any:

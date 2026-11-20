@@ -38,6 +38,13 @@ def test_a_leak_that_never_changes_a_checked_value_is_not_seen(bars):
     assert r.ok
 
 
+def test_summary_shows_plain_numbers(bars):
+    text = check_lookahead(lambda d: d["close"] / d["close"].iloc[-1], bars).summary()
+    assert "np.float64" not in text and "with the full history" in text
+    two = check_lookahead(lambda d: pd.DataFrame({"a": d["close"] / d["close"].iloc[-1], "b": 1.0}), bars).summary()
+    assert "np." not in two and ", 1)" in two
+
+
 def test_signal_must_return_one_value_per_row(bars):
     with pytest.raises(ValueError, match="one value per row"):
         check_lookahead(lambda d: d["close"].iloc[:-1], bars)
