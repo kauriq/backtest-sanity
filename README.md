@@ -96,6 +96,11 @@ future: a centred rolling window, a negative `shift`, a normalisation over the w
   changes a value there (for example a threshold far from the data) is not detected.
 - The out-of-sample split is only honest if you picked the hold-out date before you looked at the results.
 
+## Further reading
+
+- [Why your crypto backtest lies: fees, funding and the hold-out you never opened](https://ninhle.com/en/why-your-crypto-backtest-lies/): the three checks, step by step, on the example data.
+- [Backtest honestly: 12 checks before you risk money](docs/backtest-honestly-checklist.pdf): a one-page checklist (PDF) for the checks no tool can run for you.
+
 ## Development
 
 ```
