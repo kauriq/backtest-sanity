@@ -1,4 +1,4 @@
-"""Command line: backtest-sanity costs | split, on a CSV of trades."""
+"""Command line: backtest-sanity costs | split, on a CSV of trades or a Freqtrade backtest result."""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,7 @@ import pandas as pd
 
 from . import __version__
 from .costs import cost_report, net_returns
+from .freqtrade import load_freqtrade
 from .split import in_vs_out
 
 RISK = "Backtests and paper runs do not predict results. This tool checks a backtest; it is not trading advice."
@@ -34,25 +35,55 @@ def main(argv: Optional[List[str]] = None, out: Callable[[str], None] = print) -
     for name, helptext in (("costs", "net your trades for fees, slippage and funding"),
                            ("split", "compare results before and after a hold-out date")):
         p = sub.add_parser(name, help=helptext)
-        p.add_argument("trades", help="CSV with entry_time, exit_time, side, entry_price, exit_price")
-        p.add_argument("--fee-bps", type=float, required=True, help="exchange fee per side, in basis points")
+        p.add_argument("trades", nargs="?", help="CSV with entry_time, exit_time, side, entry_price, exit_price")
+        p.add_argument("--from-freqtrade", metavar="PATH",
+                       help="read a Freqtrade backtest result instead: its results directory, a "
+                            "backtest-result-*.zip or the .json inside it")
+        p.add_argument("--strategy", help="with --from-freqtrade: the strategy to read when the result holds several")
+        p.add_argument("--fee-bps", type=float, help="exchange fee per side, in basis points (with --from-freqtrade: "
+                                                     "defaults to the fee the backtest assumed)")
         p.add_argument("--slippage-bps", type=float, default=0.0, help="slippage per side, in basis points")
-        p.add_argument("--funding", help="optional CSV with time, rate (and symbol) for perpetual funding")
+        p.add_argument("--funding", help="optional CSV with time, rate (and symbol) for perpetual funding; with "
+                                         "--from-freqtrade the trades' own funding_fees are used unless you give one")
         p.add_argument("--json", action="store_true", help="print JSON instead of text")
         if name == "split":
             p.add_argument("--holdout-from", required=True, help="first day of the out-of-sample period, YYYY-MM-DD")
     a = ap.parse_args(argv)
+    source: dict = {}
     try:
-        trades = pd.read_csv(a.trades)
+        if (a.trades is None) == (a.from_freqtrade is None):
+            raise ValueError("give either a trades CSV or --from-freqtrade PATH (one of them)")
+        if a.from_freqtrade:
+            ft = load_freqtrade(a.from_freqtrade, a.strategy)
+            trades, fee_bps = ft.trades, a.fee_bps
+            if fee_bps is None:
+                if ft.fee_bps is None:
+                    raise ValueError("the Freqtrade result has no fee_open/fee_close: give --fee-bps")
+                fee_bps = ft.fee_bps
+            source = {"source": ft.source, "strategy": ft.strategy, "fee_bps_used": fee_bps,
+                      "fee_from": "backtest" if a.fee_bps is None else "--fee-bps",
+                      "skipped_open_trades": ft.skipped_open,
+                      "funding_from": "--funding CSV" if a.funding else "freqtrade funding_fees"}
+        else:
+            if a.strategy:
+                raise ValueError("--strategy only applies with --from-freqtrade")
+            if a.fee_bps is None:
+                raise ValueError("--fee-bps is required with a trades CSV")
+            trades, fee_bps = pd.read_csv(a.trades), a.fee_bps
         funding = pd.read_csv(a.funding) if a.funding else None
-        net = net_returns(trades, a.fee_bps, a.slippage_bps, funding)
+        net = net_returns(trades, fee_bps, a.slippage_bps, funding)
     except (OSError, ValueError, KeyError) as e:
         out(f"error: {e}")
         return 2
+    if source and not a.json:
+        out(f"Freqtrade result {source['source']}, strategy {source['strategy']}: {len(net)} closed trades"
+            + (f" ({source['skipped_open_trades']} still open, left out)" if source["skipped_open_trades"] else ""))
+        out(f"Fee per side: {source['fee_bps_used']:.2f} bps ({'from the backtest' if a.fee_bps is None else 'yours'})"
+            f"; funding from {source['funding_from']}")
     if a.cmd == "costs":
         r = cost_report(net, a.slippage_bps)
         if a.json:
-            out(json.dumps(r.as_dict(), indent=2))
+            out(json.dumps(dict(r.as_dict(), **source), indent=2))
             return 0
         share = "n/a (no positive gross edge)" if r.cost_share is None else f"{r.cost_share:.0%}"
         out(f"Trades: {r.trades}")
@@ -69,7 +100,7 @@ def main(argv: Optional[List[str]] = None, out: Callable[[str], None] = print) -
             out(f"error: {e}")
             return 2
         if a.json:
-            out(json.dumps(s.as_dict(), indent=2, default=str))
+            out(json.dumps(dict(s.as_dict(), **source), indent=2, default=str))
             return 0
         out(f"Hold-out from {s.holdout_from} (net of costs)")
         for label, p in (("In sample", s.in_sample), ("Out of sample", s.out_of_sample)):

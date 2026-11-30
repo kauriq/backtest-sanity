@@ -2,7 +2,8 @@
 
 Returns are per unit of notional, before leverage: a long from 100 to 101 is +0.01. Fees and slippage are given in
 basis points per side and charged on entry and on exit. Funding, when given, is the rate of each funding event
-(0.0001 = 0.01 %); a long pays a positive rate and a short receives it.
+(0.0001 = 0.01 %); a long pays a positive rate and a short receives it. Without a funding table, an optional
+funding_paid column on the trades (fraction of notional, positive = paid) is used instead.
 """
 from __future__ import annotations
 
@@ -71,7 +72,12 @@ def net_returns(trades: pd.DataFrame, fee_bps: float, slippage_bps: float = 0.0,
     t = load_trades(trades)
     t["gross"] = t["side"] * (t["exit_price"] / t["entry_price"] - 1.0)
     t["fees"] = 2.0 * (fee_bps + slippage_bps) / 1e4
-    t["funding"] = funding_cost(t, funding) if funding is not None else 0.0
+    if funding is not None:                              # a funding CSV wins over a funding_paid column
+        t["funding"] = funding_cost(t, funding)
+    elif "funding_paid" in t.columns:                    # per trade, fraction of notional, positive = paid
+        t["funding"] = pd.to_numeric(t["funding_paid"], errors="raise").astype(float)
+    else:
+        t["funding"] = 0.0
     t["net"] = t["gross"] - t["fees"] - t["funding"]
     return t
 

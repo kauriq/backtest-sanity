@@ -12,9 +12,10 @@ but a CSV of trades (or your signal function).
 ## Install
 
 ```
-pip install git+https://github.com/kauriq/backtest-sanity
+pip install backtest-sanity
 ```
 
+Or the latest code from GitHub: `pip install git+https://github.com/kauriq/backtest-sanity`.
 Python 3.10 or newer. Dependencies: pandas and numpy.
 
 ## Quick start
@@ -51,6 +52,26 @@ Out of sample  trades    39   mean -0.196%   win rate 35.9%   t -2.27
 
 Add `--json` to either command for machine-readable output.
 
+## From a Freqtrade backtest
+
+Point either command at Freqtrade's results directory (it reads the run named in `.last_result.json`), at a
+`backtest-result-*.zip`, or at the `.json` inside it:
+
+```
+backtest-sanity costs --from-freqtrade user_data/backtest_results --slippage-bps 2
+backtest-sanity split --from-freqtrade user_data/backtest_results --slippage-bps 2 --holdout-from 2025-06-01
+```
+
+- Only closed trades are used; trades still open at the end of the backtest are left out and counted.
+- The fee defaults to the one the backtest assumed (`fee_open`, `fee_close`). Pass `--fee-bps` to try your real
+  fee tier instead.
+- Funding comes from each trade's `funding_fees` (futures), unless you pass a `--funding` CSV.
+- Several strategies in one result: choose one with `--strategy NAME`.
+
+Freqtrade has its own `lookahead-analysis` and `recursive-analysis` commands; use those to test Freqtrade
+strategies for lookahead. What this adds on top of a Freqtrade run is the cost and hold-out view: the break-even fee,
+the share of the edge eaten by costs, and the edge before and after a date you chose in advance.
+
 ## Input
 
 A CSV (or DataFrame) with one row per closed trade:
@@ -61,10 +82,12 @@ A CSV (or DataFrame) with one row per closed trade:
 | `side` | `long` / `short` (also `buy` / `sell`, `1` / `-1`) |
 | `entry_price`, `exit_price` | average fill prices |
 | `symbol` | optional; used to match funding rates per symbol |
+| `funding_paid` | optional; funding already known per trade, as a fraction of notional (positive = paid) |
 
 Returns are per unit of notional, before leverage. Fees and slippage are basis points **per side**, charged on entry
 and on exit. Funding is optional: a CSV with `time`, `rate` (0.0001 = 0.01 % per funding event) and optionally
-`symbol`. Longs pay a positive rate, shorts receive it; events strictly after entry and up to exit are counted.
+`symbol`. Longs pay a positive rate, shorts receive it; events strictly after entry and up to exit are counted. A
+funding CSV, when given, replaces the `funding_paid` column.
 
 ## Lookahead check (Python)
 
@@ -107,6 +130,8 @@ future: a centred rolling window, a negative `shift`, a normalisation over the w
 pip install -e .[test]
 pytest
 ```
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## About
 
