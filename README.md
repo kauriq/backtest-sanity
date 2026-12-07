@@ -6,6 +6,12 @@ Three honest checks for a trading backtest, in plain pandas:
 2. **Out of sample.** Compare the trades before and after a hold-out date you chose *before* looking at results.
 3. **Lookahead.** Catch a signal that uses data it could not have had at the time.
 
+| Check | On the example data |
+|---|---|
+| Costs (5 bps fee + 2 bps slippage per side, plus funding) | +0.170% → +0.022% per trade, win rate 61.7% → 50.8%, 87% of the edge eaten |
+| Hold-out from 2025-06-01 | +0.064% per trade in sample → −0.196% out of sample |
+| Lookahead | whole-sample z-score flagged; 20-bar rolling mean passes |
+
 Most strategies that look good in a backtest fail on one of these three. The checks take a minute and need nothing
 but a CSV of trades (or your signal function).
 
