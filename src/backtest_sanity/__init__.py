@@ -7,4 +7,4 @@ from .split import PeriodStats, SplitReport, in_vs_out, period_stats
 __all__ = ["CostReport", "FreqtradeTrades", "LookaheadReport", "PeriodStats", "SplitReport", "check_lookahead",
            "cost_report", "funding_cost", "in_vs_out", "load_freqtrade", "load_trades", "net_returns",
            "period_stats"]
-__version__ = "0.2.0"
+__version__ = "0.2.1"
