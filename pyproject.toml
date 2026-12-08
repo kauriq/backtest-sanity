@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "backtest-sanity"
-version = "0.2.0"
+version = "0.2.1"
 description = "Three honest checks for a trading backtest: costs and funding, out-of-sample results, lookahead."
 readme = "README.md"
 license = { text = "MIT" }
@@ -13,7 +13,11 @@ requires-python = ">=3.10"
 dependencies = ["pandas>=1.5", "numpy>=1.23"]
 keywords = ["backtesting", "algorithmic-trading", "quant", "lookahead-bias", "out-of-sample", "crypto", "pandas"]
 classifiers = [
+    "Development Status :: 4 - Beta",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Intended Audience :: Developers",
@@ -22,6 +26,8 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/kauriq/backtest-sanity"
+Documentation = "https://github.com/kauriq/backtest-sanity#readme"
+Issues = "https://github.com/kauriq/backtest-sanity/issues"
 "Kauriq" = "https://ninhle.com/en/kauriq/"
 
 [project.scripts]
