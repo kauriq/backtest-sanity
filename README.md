@@ -128,7 +128,7 @@ future: a centred rolling window, a negative `shift`, a normalisation over the w
 ## Further reading
 
 - [Why your crypto backtest lies: fees, funding and the hold-out you never opened](https://ninhle.com/en/why-your-crypto-backtest-lies/): the three checks, step by step, on the example data.
-- [Backtest honestly: 12 checks before you risk money](docs/backtest-honestly-checklist.pdf): a one-page checklist (PDF) for the checks no tool can run for you.
+- [Backtest honestly: 12 checks before you risk money](https://github.com/kauriq/backtest-sanity/blob/main/docs/backtest-honestly-checklist.pdf): a one-page checklist (PDF) for the checks no tool can run for you.
 
 ## Development
 
@@ -137,7 +137,7 @@ pip install -e .[test]
 pytest
 ```
 
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome: see [CONTRIBUTING.md](https://github.com/kauriq/backtest-sanity/blob/main/CONTRIBUTING.md).
 
 ## About
 
