@@ -143,7 +143,7 @@ Contributions are welcome: see [CONTRIBUTING.md](https://github.com/kauriq/backt
 
 Built by [Ninhle](https://ninhle.com). The same checks are part of the research workflow in
 [Kauriq](https://ninhle.com/en/kauriq/), self-hosted software for backtesting, forward testing and paper trading
-your own crypto futures rules. This repository is independent and free to use under the MIT licence.
+your own crypto futures rules ([available on Whop](https://whop.com/kauriq/kauriq-trading-toolkit/), one payment, no subscription). This repository is independent and free to use under the MIT licence.
 
 Trading leveraged futures can lose all your money quickly. Backtests do not predict results. This is software, not
 financial advice.
