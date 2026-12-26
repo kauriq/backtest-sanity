@@ -78,6 +78,25 @@ Freqtrade has its own `lookahead-analysis` and `recursive-analysis` commands; us
 strategies for lookahead. What this adds on top of a Freqtrade run is the cost and hold-out view: the break-even fee,
 the share of the edge eaten by costs, and the edge before and after a date you chose in advance.
 
+## From a backtesting.py backtest
+
+Run your backtest on data with a date/time index. Export the closed trades from its result, then pass the CSV to
+either command:
+
+```python
+stats["_trades"].to_csv("backtesting-trades.csv", index=False)
+```
+
+```bash
+backtest-sanity costs --from-backtesting-py backtesting-trades.csv --fee-bps 5
+backtest-sanity split --from-backtesting-py backtesting-trades.csv --fee-bps 5 --holdout-from 2025-06-01
+```
+
+The reader uses `EntryTime`, `ExitTime`, `EntryPrice`, `ExitPrice`, and the sign of `Size`. Only closed trades in
+the export are included. Returns are per trade and are not weighted by position size. The reader does not use
+exported P&L or commission; give your fee in basis points per side with `--fee-bps` (use 0 for no fees).
+backtesting.py is not needed to read the CSV.
+
 ## Input
 
 A CSV (or DataFrame) with one row per closed trade:

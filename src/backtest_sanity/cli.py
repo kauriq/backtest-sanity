@@ -1,4 +1,4 @@
-"""Command line: backtest-sanity costs | split, on a CSV of trades or a Freqtrade backtest result."""
+"""Command line: backtest-sanity costs | split, on a CSV of trades or an engine export."""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,7 @@ import math
 import sys
 from typing import Callable, List, Optional
 
+import numpy as np
 import pandas as pd
 
 from . import __version__
@@ -27,6 +28,33 @@ def _t(x: Optional[float]) -> str:
     return "n/a" if x is None else f"{x:.2f}"
 
 
+def _read_backtesting_py(path: str) -> pd.DataFrame:
+    """Map the closed-trade CSV from backtesting.py to the input columns."""
+    trades = pd.read_csv(path, dtype={"EntryTime": str, "ExitTime": str})
+    columns = {"EntryTime": "entry_time", "ExitTime": "exit_time",
+               "EntryPrice": "entry_price", "ExitPrice": "exit_price"}
+    missing = [name for name in ("Size", *columns) if name not in trades]
+    if missing:
+        raise ValueError(f"backtesting.py CSV is missing: {', '.join(missing)}")
+    if trades.empty:
+        raise ValueError("backtesting.py CSV has no closed trades")
+    size = pd.to_numeric(trades["Size"], errors="coerce")
+    if not np.isfinite(size).all() or (size == 0).any():
+        raise ValueError("backtesting.py Size must be finite and nonzero")
+
+    result = trades[list(columns)].rename(columns=columns)
+    for column in ("entry_time", "exit_time"):
+        # Integer bars from a RangeIndex are not timestamps.
+        if result[column].isna().any() or result[column].str.fullmatch(r"[+-]?\d+").any():
+            raise ValueError("backtesting.py CSV needs timestamps from a date/time index")
+    for column in ("entry_price", "exit_price"):
+        result[column] = pd.to_numeric(result[column], errors="coerce")
+        if not np.isfinite(result[column]).all():
+            raise ValueError("backtesting.py entry and exit prices must be finite")
+    result["side"] = np.where(size > 0, "long", "short")
+    return result
+
+
 def main(argv: Optional[List[str]] = None, out: Callable[[str], None] = print) -> int:
     """Run one check and print it (or JSON with --json); returns 0, or 2 on bad input."""
     ap = argparse.ArgumentParser(prog="backtest-sanity", description="Honest checks for a trading backtest.")
@@ -39,6 +67,8 @@ def main(argv: Optional[List[str]] = None, out: Callable[[str], None] = print) -
         p.add_argument("--from-freqtrade", metavar="PATH",
                        help="read a Freqtrade backtest result instead: its results directory, a "
                             "backtest-result-*.zip or the .json inside it")
+        p.add_argument("--from-backtesting-py", metavar="PATH",
+                       help="read the closed-trade CSV from backtesting.py")
         p.add_argument("--strategy", help="with --from-freqtrade: the strategy to read when the result holds several")
         p.add_argument("--fee-bps", type=float, help="exchange fee per side, in basis points (with --from-freqtrade: "
                                                      "defaults to the fee the backtest assumed)")
@@ -51,8 +81,8 @@ def main(argv: Optional[List[str]] = None, out: Callable[[str], None] = print) -
     a = ap.parse_args(argv)
     source: dict = {}
     try:
-        if (a.trades is None) == (a.from_freqtrade is None):
-            raise ValueError("give either a trades CSV or --from-freqtrade PATH (one of them)")
+        if sum(value is not None for value in (a.trades, a.from_freqtrade, a.from_backtesting_py)) != 1:
+            raise ValueError("give exactly one source: a trades CSV, --from-freqtrade PATH, or --from-backtesting-py PATH")
         if a.from_freqtrade:
             ft = load_freqtrade(a.from_freqtrade, a.strategy)
             trades, fee_bps = ft.trades, a.fee_bps
@@ -69,7 +99,8 @@ def main(argv: Optional[List[str]] = None, out: Callable[[str], None] = print) -
                 raise ValueError("--strategy only applies with --from-freqtrade")
             if a.fee_bps is None:
                 raise ValueError("--fee-bps is required with a trades CSV")
-            trades, fee_bps = pd.read_csv(a.trades), a.fee_bps
+            trades = _read_backtesting_py(a.from_backtesting_py) if a.from_backtesting_py else pd.read_csv(a.trades)
+            fee_bps = a.fee_bps
         funding = pd.read_csv(a.funding) if a.funding else None
         net = net_returns(trades, fee_bps, a.slippage_bps, funding)
     except (OSError, ValueError, KeyError) as e:
