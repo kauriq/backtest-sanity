@@ -78,6 +78,34 @@ Freqtrade has its own `lookahead-analysis` and `recursive-analysis` commands; us
 strategies for lookahead. What this adds on top of a Freqtrade run is the cost and hold-out view: the break-even fee,
 the share of the edge eaten by costs, and the edge before and after a date you chose in advance.
 
+## From a vectorbt backtest
+
+Export the trades, then point either command at the file (column names as in vectorbt 1.2.2):
+
+```python
+pf.trades.records_readable.to_csv("trades.csv", index=False)
+```
+
+```
+backtest-sanity costs --from-vectorbt trades.csv --fee-bps 5
+backtest-sanity split --from-vectorbt trades.csv --fee-bps 5 --holdout-from 2025-06-01
+```
+
+- Only fully closed positions are used. One still open is left out and counted, with its earlier partial exits.
+- Partial exits of one position are combined into one trade, weighted by size.
+- `--fee-bps` is required: the fees in the export are not read.
+- The average prices include any slippage the backtest applied. Add `--slippage-bps` only for slippage it did not.
+- `Column` becomes `symbol`. An export with several columns is refused unless you pass `--pool-columns`. Pool
+  separate assets, not parameter combinations: export one combination at a time.
+- A funding CSV with a `symbol` column must use the same names as `Column`; a trade without rates is an error.
+- The funding CSV is checked: a `symbol` column when several assets are pooled, dates rather than numbers, no blank
+  or repeated rows, and rates covering every trade.
+- The output lists pooled columns, and `split` warns about positions with exits on both sides of the date.
+- Read one export at a time: joined files repeat trade IDs and are refused.
+- Each partial exit pays funding up to its own exit. Units added later are still charged from the first entry.
+- vectorbt records the bar's label as the trade time. If your bars are labelled by their opening time and filled at
+  the close, funding and the hold-out date are applied one bar early.
+
 ## Input
 
 A CSV (or DataFrame) with one row per closed trade:
